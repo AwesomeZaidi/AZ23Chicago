@@ -14,8 +14,9 @@ const MIX = [[.8,  0,   0,    0,   .3,  0,   500],   // opening
              [.45, 0,   .7,   .4,  .9,  0,   380],   // 2
              [.9,  .7,  .5,   .3,  .5,  .4,  1900],  // 3
              [.5,  .5,  1,    .9,  1,   0,   1500],  // 4
-             [.7,  .8,  1,    1,   1,   .8,  3000],  // 5
-             [1,   .35, 0,    0,   .4,  .5,  1300]]; // 6
+             [1,   .5,  .3,   0,   .6,  .3,  1100],  // 5, the films
+             [.7,  .8,  1,    1,   1,   .8,  3000],  // 6
+             [1,   .35, 0,    0,   .4,  .5,  1300]]; // 7
 
 export function createSound(musicUrl) {
   let ctx, out, tone, room, noise, meter, data, bus = {}, step = 0, next = 0, timer = 0, chapter = -1, on = false, tape, air, crackle, lastP = 0, lastZap = 0;

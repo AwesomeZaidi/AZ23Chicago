@@ -1,5 +1,5 @@
-import { site, chapters, places, projects } from './content.js';
-import { CARD_AT } from './path.js';
+import { site, chapters, places, projects, films } from './content.js';
+import { CARD_AT, FILM_AT, TOTAL } from './path.js';
 import { createWorld } from './world.js';
 import { loadCardImages } from './cards.js';
 import { createSound } from './sound.js';
@@ -26,15 +26,21 @@ const tag = (n, text) => el('p', { className: 'tag' }, el('b', { textContent: tw
 block(el('section', { className: 'block' }, el('h1', { textContent: site.intro })), -1, .042);
 chapters.forEach((c, i) => c.show && block(el('section', { className: 'block' }, tag(i + 1, 'Chapter'), el('h2', { textContent: c.title }), el('p', { textContent: c.text })), ...c.show));
 projects.forEach((p, i) => { const s = el('section', { className: 'block work' }, tag(i + 1, p.kind), el('h2', { textContent: p.title }), el('p', { textContent: p.text })); if (p.url) s.append(link([p.action, p.url], '', true)); s.style.setProperty('--c', p.color); block(s, CARD_AT[i] - .024, CARD_AT[i] + .026); });
+films.forEach((f, i) => {
+  const b = el('button', { type: 'button', className: 'watch', textContent: 'Watch the film' }), s = el('section', { className: 'block work' }, tag(i + 1, f.kind), el('h2', { textContent: f.title }), el('p', { textContent: f.text }), b);
+  b.onclick = () => { const v = $('film'); v.src = f.src; v.poster = f.poster; v.setAttribute('aria-label', f.title); $('cinema').showModal(); v.play().catch(() => {}); world.hold(i, true); $('cinema').onclose = () => { v.pause(); v.removeAttribute('src'); v.load(); world.hold(i, false); }; };
+  block(s, FILM_AT[i] - .017, FILM_AT[i] + .016);
+});
+$('closeFilm').onclick = () => $('cinema').close(); $('cinema').onclick = e => { if (e.target === $('cinema')) $('cinema').close(); };
 const labels = places.map(t => { const s = el('span', { textContent: t }); $('labels').append(s); return s; });
 
-const go = p => scrollTo({ top: p * (document.documentElement.scrollHeight - innerHeight), behavior: calm ? 'auto' : 'smooth' });
+const go = p => scrollTo({ top: p / TOTAL * (document.documentElement.scrollHeight - innerHeight), behavior: calm ? 'auto' : 'smooth' });
 const railBar = $('rail').querySelector('b');
 const nav = chapters.map((c, i) => {
   const b = el('button', { type: 'button' }, el('small', { textContent: two(i + 1) }), c.title);
-  b.onclick = () => go(c.show ? (c.show[0] + c.show[1]) / 2 : i === 3 ? CARD_AT[0] : 1);
+  b.onclick = () => go(c.show ? (c.show[0] + c.show[1]) / 2 : i === 3 ? CARD_AT[0] : TOTAL);
   $('chapters').append(b);
-  const tick = el('i'), name = el('span', { textContent: `${two(i + 1)} ${c.title}` }); tick.style.top = name.style.top = c.at * 100 + '%'; $('rail').append(tick, name);
+  const tick = el('i'), name = el('span', { textContent: `${two(i + 1)} ${c.title}` }); tick.style.top = name.style.top = c.at / TOTAL * 100 + '%'; $('rail').append(tick, name);
   return { b, name };
 });
 $('again').onclick = $('home').onclick = e => { e.preventDefault(); go(0); };
@@ -59,7 +65,7 @@ const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x);
 function frame(ms) {
   requestAnimationFrame(frame);
   const t = ms / 1000, dt = Math.min(.25, t - last || .016); last = t;
-  const goal = Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+  const goal = TOTAL * Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
   const before = p; p += (goal - p) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); if (Math.abs(goal - p) < 1e-5) p = goal;
   speed += (Math.min(3, Math.abs(p - before) / dt * 22) - speed) * Math.min(1, dt * 7);
   world.render(p, speed, t, dt, mouse);
@@ -76,8 +82,8 @@ function frame(ms) {
   if (c !== current) { current = c; $('now').textContent = two(c + 1); nav.forEach(({ b, name }, i) => { b.classList.toggle('on', i === c); name.classList.toggle('on', i === c); i === c ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); }
   if (soundOn) sound.update(p, speed, c + 1, world.rings);
   const levels = soundOn && sound.bars(); bars.forEach((b, i) => b.style.height = (levels ? 3 + levels[i] * 10 : 3) + 'px');
-  railBar.style.transform = `scaleY(${p})`; $('hint').style.opacity = p < .02 ? 1 : 0;
-  const end = ease((p - .945) / .03); $('end').style.opacity = end; $('end').style.visibility = end > .01 ? 'visible' : 'hidden'; $('dock').style.opacity = 1 - end; $('dock').style.visibility = end > .9 ? 'hidden' : 'visible';
+  railBar.style.transform = `scaleY(${p / TOTAL})`; $('hint').style.opacity = p < .02 ? 1 : 0;
+  const end = ease((p - 1.155) / .03); $('end').style.opacity = end; $('end').style.visibility = end > .01 ? 'visible' : 'hidden'; $('dock').style.opacity = 1 - end; $('dock').style.visibility = end > .9 ? 'hidden' : 'visible';
   ring.x += (mouse.px - ring.x) * Math.min(1, dt * 16); ring.y += (mouse.py - ring.y) * Math.min(1, dt * 16); $('cursor').style.transform = `translate(${ring.x}px,${ring.y}px)`;
 }
 (async () => {
@@ -85,7 +91,7 @@ function frame(ms) {
     await Promise.race([document.fonts.load('400 58px Geist'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
     await new Promise(r => setTimeout(r, 30));
     await loadCardImages();
-    world = createWorld($('stage'), projects, site.grateful, calm);
+    world = createWorld($('stage'), { projects, films, names: site.grateful, character: site.character, calm });
     world.render(0, 0, 0, .016, mouse); requestAnimationFrame(frame);
     $('gateNote').textContent = 'Best with headphones'; $('enterSound').disabled = $('enterMuted').disabled = false;
   } catch (err) { console.error(err); $('gateNote').textContent = 'This page needs WebGL, and it could not start in this browser.'; }

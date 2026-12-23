@@ -4,8 +4,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { camPos, camLook, light, thread, EGG } from './path.js';
-import { figureGeometry } from './figure.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
+import { camPos, camLook, light, thread, EGG, GAP, SHIFT, FILM_AT, FILM_POS } from './path.js';
 import { art } from './cards.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -55,16 +57,15 @@ function glyphTex() {
   });
 }
 
-// Names set in lamp dots, for the walls of the last hall.
-function namesTex(names) {
-  const lw = 150, lh = 300, c = document.createElement('canvas'); c.width = lw; c.height = lh; const s = c.getContext('2d', { willReadFrequently: true });
-  s.fillStyle = '#fff'; s.font = '700 17px Geist, Arial';
-  names.forEach((n, i) => s.fillText(n, i % 2 ? 80 : 6, 24 + Math.floor(i / 2) * 42 + (i % 2) * 20));
-  const px = s.getImageData(0, 0, lw, lh).data, k = 8;
-  return canvasTex(lw * k, lh * k, g => { g.fillStyle = '#000'; g.fillRect(0, 0, lw * k, lh * k); for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const v = px[(y * lw + x) * 4 + 3]; if (v > 70) { g.fillStyle = `rgba(255,88,58,${v / 255})`; g.fillRect(x * k + 1, y * k + 1, k - 2, k - 2); } } });
+// One name set in lamp dots, like a sign.
+function nameTex(name) {
+  const lh = 36, c = document.createElement('canvas'), s = c.getContext('2d', { willReadFrequently: true }), f = '600 29px Geist, Arial';
+  s.font = f; const lw = c.width = Math.ceil(s.measureText(name).width) + 8; c.height = lh; s.font = f; s.fillStyle = '#fff'; s.fillText(name, 4, 26);
+  const px = s.getImageData(0, 0, lw, lh).data, k = 8, t = canvasTex(lw * k, lh * k, g => { for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const v = px[(y * lw + x) * 4 + 3]; if (v > 60) { g.fillStyle = `rgba(255,255,255,${v / 255})`; g.beginPath(); g.arc((x + .5) * k, (y + .5) * k, k * .42, 0, 7); g.fill(); } } });
+  t.userData = { aspect: lw / lh }; return t;
 }
 
-export function createWorld(canvas, projects, names, calm) {
+export function createWorld(canvas, { projects, names, films, character, calm }) {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio, 1.5);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, .05, 400);
@@ -103,7 +104,7 @@ export function createWorld(canvas, projects, names, calm) {
   dust.frustumCulled = false; scene.add(dust);
 
   // The thread
-  const tube = new THREE.TubeGeometry(thread, 2600, .05, 10, false);
+  const tube = new THREE.TubeGeometry(thread, 3400, .05, 10, false);
   const threadU = { time, fogC, fogD, cut: { value: 1 } };
   const line = new THREE.Mesh(tube, new THREE.ShaderMaterial({ uniforms: threadU,
     vertexShader: `varying vec2 u;varying vec3 n,e;void main(){u=uv;float w=.55+.75*pow(.5+.5*sin(uv.x*90.),2.);vec3 p=position+normal*(.05*w-.02);
@@ -179,7 +180,7 @@ export function createWorld(canvas, projects, names, calm) {
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(2 * (W - T), 2 * (H - T)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float time;void main(){float g=smoothstep(.9,.1,distance(u,vec2(.72,.5+.05*sin(time*.4))));gl_FragColor=vec4(vec3(1.3,.26,.1)*g,.5*g);}` })); pane.position.z = .1; frame.add(pane);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(.03, 2 * H - .8, .03), hot(1.9, 1.7, 1.8)); edge.position.set(-W - .06, 0, .56); frame.add(edge);
   Z2.add(frame); sprite(Z2, '#ffb050', 5, [1, 1.3, -157.4], .85); sprite(Z2, '#ff5a28', 26, [6, 9, -190], .8);
-  const marks = [[-W, H * .72, .5], [W - .3, H * .4, .5], [-W + .3, -.4, .5], [W, -H * .35, .5], [-.2, H - .2, .5]].map(m => new THREE.Vector3(...m));
+  const marks = [[-W, H * .72, .5], [W - .3, H * .4, .5], [-W + .3, -.4, .5], [W, H * .06, .5], [-.2, H - .2, .5]].map(m => new THREE.Vector3(...m));
 
   // 3 · the egg and its cards
   const Z3 = zone(.36, .715);
@@ -207,9 +208,9 @@ export function createWorld(canvas, projects, names, calm) {
   });
 
   // 4 · flight
-  const Z4 = zone(.67, .93), hoops = [];
+  const Z4 = zone(.88, .93 + GAP), hoops = [];
   for (let i = 0; i < 6; i++) {
-    const h = new THREE.Group(), r = 4.3, parts = 11; h.position.set(Math.sin(i * 2) * .8, 4.1 + Math.cos(i * 1.7) * .5, -272 - i * 25); h.rotation.set(span(-.25, .25), span(-.3, .3), 0);
+    const h = new THREE.Group(), r = 4.3, parts = 11; h.position.set(Math.sin(i * 2) * .8, 4.1 + Math.cos(i * 1.7) * .5, -272 - i * 25 + SHIFT); h.rotation.set(span(-.25, .25), span(-.3, .3), 0);
     for (let k = 0; k < parts; k++) { const lit = k % 3 !== 1, m = new THREE.Mesh(new THREE.TorusGeometry(r, .11, 6, 14, Math.PI * 2 / parts * .9), lit ? hot(1.15, 1.0, .82) : new THREE.MeshStandardMaterial({ color: 0x8a7668, roughness: .5 })); m.scale.z = 3; m.rotation.z = k / parts * Math.PI * 2; h.add(m); }
     Z4.add(h); hoops.push(h);
   }
@@ -218,19 +219,67 @@ export function createWorld(canvas, projects, names, calm) {
     vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: NOISE + `varying vec3 w;uniform float time,on;void main(){vec2 p=w.xz*.16;float a=ns(vec3(p+ns(vec3(p*1.4,time*.2))*1.6,time*.22));float l=.03/(abs(a-.5)+.03);float m=.02/(abs(ns(vec3(p*2.1+8.,time*.3))-.5)+.02);
       float d=distance(w,cameraPosition);gl_FragColor=vec4((vec3(1.7,.36,.24)*l*l+vec3(.9,.14,.1)*m*m+vec3(.28,.02,.015))*on,on*smoothstep(70.,14.,d)*.9);}` }));
-  sea.rotation.x = Math.PI / 2; sea.position.set(0, 9.5, -350); Z4.add(sea);
+  sea.rotation.x = Math.PI / 2; sea.position.set(0, 9.5, -350 + SHIFT); Z4.add(sea);
 
-  // The figure rides with the camera
-  const body = new THREE.Mesh(figureGeometry(.016), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 })), rider = new THREE.Group(); rider.add(body); scene.add(rider);
+  // 3½ · the films: big screens hung in the dark over black water
+  const ZF = zone(.68, .935);
+  const screens = films.map((f, i) => {
+    const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none', src: f.src });
+    const tex = new THREE.VideoTexture(video), still = new THREE.TextureLoader().load(f.poster), u = { map: { value: still }, on: { value: 0 }, time };
+    const h = f.aspect > 1 ? 7.4 / f.aspect : 5.2, w = h * f.aspect, g = new THREE.Group(), geo = new THREE.PlaneGeometry(w, h, 24, 1);
+    for (let k = 0, p = geo.attributes.position; k < p.count; k++) p.setZ(k, p.getX(k) ** 2 * .022);
+    // The finishing pass deepens colour and contrast, so the picture is eased back first to land where it was graded.
+    const mat = mirror => new THREE.ShaderMaterial({ uniforms: u, transparent: mirror, depthWrite: !mirror, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 v;varying float d;void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
+      fragmentShader: `varying vec2 v;varying float d;uniform sampler2D map;uniform float on,time;void main(){vec2 q=v;${mirror ? 'q.x+=sin(v.y*46.+time*1.3)*.005*(1.-v.y);' : ''}
+        vec3 c=pow(max(texture2D(map,q).rgb,vec3(1e-4)),vec3(2.2));float y=dot(c,vec3(.3,.55,.15));c=mix(vec3(y),c,.8);c=pow(c,vec3(.86))*.92*on;
+        gl_FragColor=vec4(c,${mirror ? '.34*pow(clamp(1.-v.y,1e-4,1.),1.6)' : '1.'});}` });
+    const face = new THREE.Mesh(geo, mat(false)), wet = new THREE.Mesh(geo, mat(true)); wet.scale.y = -1; wet.position.y = 2 * (1.55 - FILM_POS[i].y); wet.renderOrder = 1; g.add(face, wet);
+    const haze = sprite(g, '#8f86a8', w * 1.7, [0, 0, -.6], .14); haze.scale.y = h * 2.1;
+    g.position.copy(FILM_POS[i]); g.rotation.y = -Math.sign(FILM_POS[i].x) * .16; ZF.add(g);
+    video.addEventListener('playing', () => { u.map.value = tex; });
+    return { g, u, video, w, play: false };
+  });
+
+  // The character: swims beside the camera, and stands in two of the scenes.
+  const rider = new THREE.Group(), stands = []; let swim, tread, mixers = [];
+  scene.add(rider);
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.loadAsync(character).then(({ scene: model, animations }) => {
+    model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material.fog = false; } });
+    const clip = n => animations.find(a => a.name.includes(n));
+    const actor = m => { const x = new THREE.AnimationMixer(m); mixers.push(x); return n => { const a = x.clipAction(clip(n)); a.play(); return a; }; };
+    for (const s of stands) { const m = cloneRig(model); if (s.shade) m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setScalar(s.shade); } }); s.add(m); actor(m)('Idle'); }
+    const act = actor(model); swim = act('Swim_Forward'); tread = act('Swim_Idle'); model.position.y = -.9; rider.add(model); // turns about the hips
+  }).catch(e => console.warn('The character did not load', e));
+  const stand = (parent, pos, turn, size, shade) => { const s = new THREE.Group(); s.shade = shade; s.position.set(...pos); s.rotation.y = turn; s.scale.setScalar(size); parent.add(s); stands.push(s); return s; };
+  stand(Z2, [.35, .75, -160.3], Math.PI + .25, 1.45, .07);
 
   // 5 · the hall
-  const Z5 = zone(.87, 2), tex = glyphTex(), roll = namesTex(names); tex.wrapS = tex.wrapT = roll.wrapS = roll.wrapT = THREE.RepeatWrapping;
-  const wall = (w, rx, pos, ry, rep) => { const t = roll.clone(); t.repeat.set(rep, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 17), new THREE.MeshStandardMaterial({ color: 0x3a1210, roughness: .5, metalness: .3, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .85 })); m.position.set(...pos); m.rotation.y = ry; Z5.add(m); };
+  const Z5 = zone(.87 + GAP, 2), tex = glyphTex(); Z5.position.z = SHIFT; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const wall = (w, rx, pos, ry, rep) => { const t = tex.clone(); t.repeat.set(rep, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 17), new THREE.MeshStandardMaterial({ color: 0x3a1210, roughness: .5, metalness: .3, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .1 })); m.position.set(...pos); m.rotation.y = ry; Z5.add(m); };
   wall(46, 0, [-8.5, 7, -443], Math.PI / 2, 5.4); wall(46, 0, [8.5, 7, -443], -Math.PI / 2, 5.4); wall(17, 0, [0, 7, -464], 0, 2);
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(17, 46), new THREE.MeshStandardMaterial({ color: 0x3a1614, roughness: .38, metalness: .5 })); deck.rotation.x = -Math.PI / 2; deck.position.set(0, -.6, -443); Z5.add(deck);
-  for (let i = 0; i < 9; i++) { const x = (i % 2 ? 1 : -1) * span(3.6, 7.2), z = -430 - i * 3.4, m = new THREE.Mesh(new THREE.BoxGeometry(span(.5, 1.3), 17, .4), new THREE.MeshStandardMaterial({ color: 0x1c0807, roughness: .5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .6 })); m.position.set(x, 7, z); Z5.add(m); }
+  for (let i = 0; i < 9; i++) { const x = (i % 2 ? 1 : -1) * span(3.6, 7.2), z = -430 - i * 3.4, m = new THREE.Mesh(new THREE.BoxGeometry(span(.5, 1.3), 17, .4), new THREE.MeshStandardMaterial({ color: 0x1c0807, roughness: .5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .16 })); m.position.set(x, 7, z); Z5.add(m); }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(.2, 40, .2), hot(5, 1.8, 1.4)); beam.position.set(-1.6, 8, -455); Z5.add(beam);
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(5, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;void main(){float d=abs(u.x-.5)*2.;gl_FragColor=vec4(vec3(1.,.16,.08)*pow(1.-d,3.)*.9,1.);}' })); halo.position.set(-1.6, 8, -454.8); Z5.add(halo);
+  const perch = new THREE.Mesh(rocks[2], stone); perch.scale.set(1.5, .8, 1.3); perch.position.set(-1.45, .45, -448.6); Z5.add(perch);
+  const last = stand(Z5, [-.53, 1.12, -448.6], Math.PI, 1.65, .16);
+  // Every name once, each on its own sign. They are laid out on the last view, so all of them can be read from there.
+  const signs = names.map(n => { const map = nameTex(n), m = new THREE.Mesh(new THREE.PlaneGeometry(map.userData.aspect, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: false, fog: false })); m.renderOrder = 3; scene.add(m); return m; });
+  const lastCam = new THREE.PerspectiveCamera();
+  function placeSigns() {
+    const tall = camera.aspect < 1, cols = tall ? [-.6, .6] : [-.76, -.47, .12, .42], rows = Math.ceil(names.length / cols.length);
+    // You stand in line with the beam; on a phone both move to the middle, between the two columns.
+    beam.position.x = halo.position.x = tall ? .46 : -1.6; last.position.x = perch.position.x = tall ? .79 : -.53; last.position.y = tall ? 2.22 : 1.12; perch.position.y = tall ? 1.55 : .45;
+    lastCam.copy(camera); lastCam.position.fromArray(camPos(9, [0, 0, 0])); lastCam.up.set(0, 1, 0); lastCam.lookAt(new THREE.Vector3(...camLook(9, [0, 0, 0]))); lastCam.updateMatrixWorld(); lastCam.updateProjectionMatrix();
+    signs.forEach((m, i) => {
+      const c = i % cols.length, r = Math.floor(i / cols.length), far = 9.5 + ((i * 7) % 5) * 1.3, view = 2 * Math.tan(lastCam.fov * Math.PI / 360) * far;
+      const y = (tall ? .76 : .74) - r * (tall ? .13 : 1.02 / (rows - 1 || 1)) - (c % 2) * (tall ? .05 : .1);
+      m.position.set(cols[c] * view * camera.aspect / 2, y * view / 2, -far).applyMatrix4(lastCam.matrixWorld); m.quaternion.copy(lastCam.quaternion);
+      m.userData.size = view * (tall ? .042 : .062); m.scale.setScalar(m.userData.size);
+    });
+  }
 
   // Finishing
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -249,7 +298,7 @@ export function createWorld(canvas, projects, names, calm) {
 
   function resize() {
     const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
-    camera.aspect = w / h; camera.fov = w / h < 1 ? 62 : 46; camera.updateProjectionMatrix(); dustU.px.value = h * ratio; finish.uniforms.aspect.value = w / h;
+    camera.aspect = w / h; camera.fov = w / h < 1 ? 62 : 46; camera.updateProjectionMatrix(); dustU.px.value = h * ratio; finish.uniforms.aspect.value = w / h; placeSigns();
   }
   resize(); addEventListener('resize', resize);
 
@@ -259,7 +308,7 @@ export function createWorld(canvas, projects, names, calm) {
     camPos(p, P); camLook(p, L); light(p, E);
     sway.x += (mouse.x - sway.x) * Math.min(1, dt * 3); sway.y += (mouse.y - sway.y) * Math.min(1, dt * 3);
     camera.position.fromArray(P); look.fromArray(L); camera.up.set(0, 1, 0); camera.lookAt(look);
-    if (!calm) { camera.translateX(sway.x * .28 + Math.sin(t * .5) * .05); camera.translateY(-sway.y * .2 + Math.cos(t * .4) * .05); camera.lookAt(look); camera.rotateZ(Math.sin(t * .23) * .008 + (p > .7 && p < .9 ? Math.sin(p * 70) * .1 * windowed(p, .7, .9, .04) : 0)); }
+    if (!calm) { camera.translateX(sway.x * .28 + Math.sin(t * .5) * .05); camera.translateY(-sway.y * .2 + Math.cos(t * .4) * .05); camera.lookAt(look); camera.rotateZ(Math.sin(t * .23) * .008 + (p > .7 + GAP && p < .9 + GAP ? Math.sin(p * 70) * .1 * windowed(p, .7 + GAP, .9 + GAP, .04) : 0)); }
     camera.updateMatrixWorld();
     skyU.top.value.fromArray(E, 0); skyU.mid.value.fromArray(E, 3); skyU.low.value.fromArray(E, 6); key.color.fromArray(E, 9); key.intensity = E[12]; key.position.fromArray(E, 13); fill.color.fromArray(E, 16); fill.intensity = E[19];
     scene.fog.color.copy(skyU.mid.value).multiplyScalar(.9); scene.fog.density = fogD.value = E[20]; amb.color.copy(fill.color); amb.intensity = E[19] * .13;
@@ -269,21 +318,37 @@ export function createWorld(canvas, projects, names, calm) {
     for (const m of ring) { m.rotation.x += m.userData.s * dt; m.rotation.y += m.userData.s * dt * .7; }
     if (Z1.visible) { const k = .35 + smooth(.14, .235, p) * 1.1; for (const m of blast) { const u = m.userData; m.position.copy(blastC).addScaledVector(u.d, u.v * k); m.rotation.x = u.r * k * 3 + t * u.r * .1; } }
     if (Z3.visible) { eggU.near.value = smooth(.63, .67, p) * .45; egg.rotation.y = t * .05; core.material.opacity = .8 + .2 * Math.sin(t * 2.3) * Math.sin(t * 5.1); cards.forEach((c, i) => { const s = 1 - smooth(.632, .65, p); c.visible = s > .001; const tall = camera.aspect < 1, a = i * Math.PI / 2, off = tall ? .15 : 1; c.scale.setScalar(Math.max(s, .001) * (tall ? Math.min(1, camera.aspect * 1.32) : 1)); c.position.x = EGG.x + Math.sin(a) * 5.3 - Math.cos(a) * off; c.position.z = EGG.z + Math.cos(a) * 5.3 + Math.sin(a) * off; c.position.y = 3.85 + Math.sin(t * .7 + i) * .06; }); }
-    if (Z4.visible) { hoops.forEach((h, i) => { h.rotation.z = t * .12 * (i % 2 ? -1 : 1); }); seaU.on.value = windowed(p, .755, .9, .03); }
-    const fly = smooth(.69, .715, p); rider.visible = fly > 0;
+    if (Z4.visible) { hoops.forEach((h, i) => { h.rotation.z = t * .12 * (i % 2 ? -1 : 1); }); seaU.on.value = windowed(p, .755 + GAP, .9 + GAP, .03); }
+    screens.forEach((s, i) => {
+      const near = p > FILM_AT[i] - .055 && p < FILM_AT[i] + .03 && !s.hold, tall = camera.aspect < 1;
+      if (p > .5 && s.video.preload === 'none' && i === 0 || near && s.video.preload === 'none' || p > FILM_AT[i] - .09 && p < FILM_AT[i] && s.video.preload === 'none') s.video.preload = 'auto';
+      if (near !== s.play) { s.play = near; if (near && !calm) s.video.play().catch(() => {}); else s.video.pause(); }
+      // Scroll faster and the film runs faster, like a projector.
+      if (near) s.video.playbackRate = Math.min(3, 1 + speed * 1.4);
+      s.u.on.value = smooth(FILM_AT[i] - .06, FILM_AT[i] - .02, p) * (.97 + .03 * Math.sin(t * 31) * Math.sin(t * 17));
+      s.g.position.x = tall ? -Math.sign(FILM_POS[i].x) * .15 : FILM_POS[i].x; s.g.scale.setScalar(tall ? Math.min(1, camera.aspect * 9.6 / s.w) : 1);
+    });
+    if (Z5.visible) beam.material.color.setRGB(5, 1.8, 1.4).multiplyScalar(.75 + .25 * smooth(1.1, 1.2, p));
+    signs.forEach((m, i) => { const k = smooth(1.09 + i * .0055, 1.105 + i * .0055, p); m.visible = k > .001; m.material.color.setRGB(2.3, 1.25, 1).multiplyScalar(k * (.86 + .14 * Math.sin(t * .8 + i * 2.1)) * (1 + 1.6 * windowed(p, 1.093 + i * .0055, 1.115 + i * .0055, .008))); });
+    for (const x of mixers) x.update(Math.min(dt, .1));
+    const fly = smooth(.69, .715, p); rider.visible = fly > 0 && p < 1.115;
     if (rider.visible) {
-      const end = smooth(.87, .97, p), narrow = camera.aspect < 1 ? .45 : 1;
-      rider.position.set((-1.02 - .5 * end) * narrow + Math.sin(t * .8) * .04, -.72 - .1 * end + Math.sin(t * 1.1) * .045 - (1 - fly) * 2.4, -3 - .4 * end + (1 - fly) * 2).applyMatrix4(camera.matrixWorld);
-      rider.quaternion.copy(camera.quaternion); rider.rotateX(.42 + Math.sin(t * .9) * .03); rider.rotateY(-.2 - .12 * Math.sin(t * .6)); rider.rotateZ(.14 + Math.sin(t * .7) * .06); rider.scale.setScalar(1.25);
+      const show = windowed(p, .74, .935, .03), gone = smooth(1.075, 1.112, p), tall = camera.aspect < 1, side = tall ? .42 : 1;
+      let watch = 0; for (const f of FILM_AT) watch = Math.max(watch, windowed(p, f - .02, f + .02, .01));
+      if (swim) { swim.setEffectiveWeight(1 - watch); tread.setEffectiveWeight(watch); }
+      const x = -.95 + show * 1.95, y = -.3 - show * .9;
+      rider.position.set(x * side + Math.sin(t * .8) * .04, y + Math.sin(t * 1.1) * .045 - (1 - fly) * 2.4, -3.4 - show * 1.6 - gone * 16 + (1 - fly) * 2).applyMatrix4(camera.matrixWorld);
+      rider.quaternion.copy(camera.quaternion); rider.rotateX(.75); rider.rotateY(Math.PI - .35 + .12 * Math.sin(t * .6) + show * .8); rider.rotateZ(Math.sin(t * .7) * .06); rider.scale.setScalar((1.15 - show * .2) * (1 - gone * .6) * (tall ? .85 : 1));
     }
     finish.uniforms.blur.value = calm ? 0 : Math.min(.26, speed * .16);
     composer.render();
     if (dt < .2) { slow.t += dt; if (++slow.n === 50) { if (slow.t / 50 > .023 && ratio > .8) { ratio = Math.max(.8, ratio * .8); resize(); } slow.t = slow.n = 0; } }
   }
   // Scroll positions where the camera passes through each ring, for the sound.
-  const rings = hoops.map(h => { let a = .69, b = .9; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; camPos(m, P); if (P[2] > h.position.z) a = m; else b = m; } return a; });
+  const rings = hoops.map(h => { let a = .9, b = .9 + GAP; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; camPos(m, P); if (P[2] > h.position.z) a = m; else b = m; } return a; });
   return {
     render, rings,
+    hold(i, v) { screens[i].hold = v; },
     mark(i) { q.copy(marks[i]); frame.localToWorld(q); q.project(camera); return { x: (q.x * .5 + .5) * innerWidth, y: (-q.y * .5 + .5) * innerHeight, ok: q.z < 1 }; },
   };
 }
