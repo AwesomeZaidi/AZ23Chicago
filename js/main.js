@@ -46,7 +46,7 @@ const nav = chapters.map((c, i) => {
 $('again').onclick = $('home').onclick = e => { e.preventDefault(); go(0); };
 
 // Sound
-const sound = createSound(site.music); let soundOn = false;
+const sound = createSound(site.music, site.mix); let soundOn = false;
 const setSound = on => { soundOn = on; $('sound').setAttribute('aria-pressed', on); $('soundState').textContent = on ? 'on' : 'off'; sound.set(on).catch(() => {}); };
 $('sound').onclick = () => setSound(!soundOn);
 document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));

@@ -18,8 +18,8 @@ const MIX = [[.8,  0,   0,    0,   .3,  0,   500],   // opening
              [.7,  .8,  1,    1,   1,   .8,  3000],  // 6
              [1,   .35, 0,    0,   .4,  .5,  1300]]; // 7
 
-export function createSound(musicUrl) {
-  let ctx, out, tone, room, noise, meter, data, bus = {}, step = 0, next = 0, timer = 0, chapter = -1, on = false, tape, air, crackle, lastP = 0, lastZap = 0;
+export function createSound(musicUrl, mix) {
+  let ctx, out, tone, room, noise, meter, data, bus = {}, step = 0, next = 0, timer = 0, chapter = -1, on = false, tape, air, crackle, lastP = 0, lastZap = 0, score, guest, guestGain, quiet = 0;
 
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   function hit(t, peak, decay, to) { const g = gain(0, to); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + decay); return g; }
@@ -34,11 +34,19 @@ export function createSound(musicUrl) {
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3.2; }
     const verb = ctx.createConvolver(); verb.buffer = ir; verb.connect(gain(.42, out)); room = gain(1, verb);
-    tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 500; tone.Q.value = 1.2; tone.connect(out); tone.connect(room);
-    bus = { pad: gain(0, tone), arp: gain(0, tone), drums: gain(0, out), hats: gain(0, out), bass: gain(0, out), lead: gain(0, tone) };
+    score = gain(1, out);
+    tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 500; tone.Q.value = 1.2; tone.connect(score); tone.connect(room);
+    bus = { pad: gain(0, tone), arp: gain(0, tone), drums: gain(0, score), hats: gain(0, score), bass: gain(0, score), lead: gain(0, tone) };
     air = gain(0, out); air.connect(room); const w = hiss(0, 1e6, 'bandpass', 500, .8, air); air.band = w;
     crackle = gain(1, out); crackle.connect(room);
-    if (musicUrl) { tape = new Audio(musicUrl); tape.loop = true; ctx.createMediaElementSource(tape).connect(gain(.8, out)); }
+    if (musicUrl) { tape = new Audio(musicUrl); tape.loop = true; ctx.createMediaElementSource(tape).connect(gain(.8, score)); }
+    if (mix?.src) {
+      guest = new Audio(mix.src); guest.loop = true; guest.preload = 'auto';
+      guestGain = gain(0, out); guestGain.connect(gain(.35, room));
+      // Two filters in a row, so the top end is gone and only the thump and the hum get through.
+      let to = guestGain; for (const q of [.5, .9]) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = mix.cutoff; f.Q.value = q; f.connect(to); to = f; }
+      ctx.createMediaElementSource(guest).connect(to);
+    }
     next = ctx.currentTime + .06;
   }
 
@@ -68,7 +76,7 @@ export function createSound(musicUrl) {
     async set(v) {
       on = v; if (v && !ctx) build(); if (!ctx) return;
       if (v) { await ctx.resume(); if (next < ctx.currentTime) next = ctx.currentTime + .05; clearInterval(timer); timer = setInterval(tick, 60); tick(); tape?.play().catch(() => {}); }
-      else { clearInterval(timer); tape?.pause(); }
+      else { clearInterval(timer); tape?.pause(); guest?.pause(); }
       out.gain.setTargetAtTime(v ? .72 : 0, ctx.currentTime, v ? .5 : .12);
     },
     sleep(hidden) { if (ctx && on) hidden ? ctx.suspend() : ctx.resume(); },
@@ -81,6 +89,13 @@ export function createSound(musicUrl) {
       air.gain.setTargetAtTime(Math.min(.22, speed * .16), t, .1); air.band.frequency.setTargetAtTime(350 + speed * 900, t, .1);
       for (const r of rings) if ((lastP - r) * (p - r) < 0) whoosh();
       const near = Math.max(0, 1 - Math.abs(p - .655) / .03); if (near > 0 && t - lastZap > .5 - near * .36) { lastZap = t; zap(); }
+      if (guest) {
+        // Swells in, holds, and sinks away with the scroll.
+        const edge = (mix.to - mix.from) * .25, k = Math.max(0, Math.min(1, (p - mix.from) / edge, (mix.to - p) / edge));
+        guestGain.gain.setTargetAtTime(k * mix.volume, t, .35); score.gain.setTargetAtTime(1 - k * .7, t, .35);
+        if (k > 0) { quiet = 0; if (guest.paused) guest.play().catch(() => {}); }
+        else if (!guest.paused) { quiet ||= t; if (t - quiet > 2) guest.pause(); }
+      }
       lastP = p;
     },
     bars() { if (!ctx || !on) return null; meter.getByteFrequencyData(data); return [1, 4, 12, 40].map(i => data[i] / 255); },

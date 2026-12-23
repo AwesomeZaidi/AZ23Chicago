@@ -6,6 +6,9 @@ export const site = {
   intro: '23, from Chicago.',
   // Leave empty for the built-in score, or point at a track you have the rights to, e.g. 'audio/track.mp3'.
   music: '',
+  // A track that drifts in muffled, as if through a wall, between two scroll positions while the score dips under it.
+  // Lower `cutoff` (Hz) is more muffled. Leave `src` empty for none. Only use a track you have the rights to.
+  mix: { src: 'audio/mix.mp3', from: .47, to: .65, cutoff: 420, volume: .5 },
   dock: [['Techmade', 'https://techmade.co'], ['See Splyt', 'https://splyt.fit']],
   endNote: 'Forever grateful for everyone whose name is lit up here',
   endTitle: 'Still building. Still training.',
