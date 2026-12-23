@@ -46,6 +46,8 @@ export function createSound(musicUrl, mix) {
       // Two filters in a row, so the top end is gone and only the thump and the hum get through.
       let to = guestGain; for (const q of [.5, .9]) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = mix.cutoff; f.Q.value = q; f.connect(to); to = f; }
       ctx.createMediaElementSource(guest).connect(to);
+      // Phones only let a sound start from a tap. This runs inside the tap on Sound, so touch the track now, silently, and scrolling can start it later.
+      guest.play().then(() => guest.pause()).catch(() => {});
     }
     next = ctx.currentTime + .06;
   }
