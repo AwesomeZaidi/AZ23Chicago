@@ -56,6 +56,9 @@ const bars = [...document.querySelectorAll('.bars i')];
 const mouse = { x: 0, y: 0, px: innerWidth / 2, py: innerHeight / 2 }, ring = { x: mouse.px, y: mouse.py };
 addEventListener('pointermove', e => { mouse.px = e.clientX; mouse.py = e.clientY; mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; $('cursor').classList.toggle('big', !!e.target.closest?.('a,button')); });
 
+// A finger stirs the picture too, while it scrolls.
+for (const type of ['touchstart', 'touchmove']) addEventListener(type, e => { const f = e.touches[0]; if (!f) return; mouse.px = f.clientX; mouse.py = f.clientY; if (type === 'touchstart') world?.lifted(); }, { passive: true });
+
 const enter = withSound => { document.body.classList.remove('gated'); if (withSound) setSound(true); };
 $('enterSound').onclick = () => enter(true); $('enterMuted').onclick = () => enter(false);
 history.scrollRestoration = 'manual'; scrollTo(0, 0);
@@ -93,7 +96,7 @@ function frame(ms) {
   if (soundOn) sound.update(p, speed, c + 1, world.rings);
   const levels = soundOn && sound.bars(); bars.forEach((b, i) => b.style.height = (levels ? 3 + levels[i] * 10 : 3) + 'px');
   railBar.style.transform = `scaleY(${p / TOTAL})`; $('hint').style.opacity = p < .02 ? 1 : 0;
-  const end = ease((p - 1.155) / .03); $('end').style.opacity = end; $('end').style.visibility = end > .01 ? 'visible' : 'hidden'; $('dock').style.opacity = 1 - end; $('dock').style.visibility = end > .9 ? 'hidden' : 'visible';
+  const end = ease((p - (TOTAL - .045)) / .03); $('end').style.opacity = end; $('end').style.visibility = end > .01 ? 'visible' : 'hidden'; $('dock').style.opacity = 1 - end; $('dock').style.visibility = end > .9 ? 'hidden' : 'visible';
   ring.x += (mouse.px - ring.x) * Math.min(1, dt * 16); ring.y += (mouse.py - ring.y) * Math.min(1, dt * 16); $('cursor').style.transform = `translate(${ring.x}px,${ring.y}px)`;
 }
 (async () => {

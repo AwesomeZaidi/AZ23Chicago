@@ -6,9 +6,18 @@ export const site = {
   intro: '23, from Chicago.',
   // Leave empty for the built-in score, or point at a track you have the rights to, e.g. 'audio/track.mp3'.
   music: '',
-  // A track that drifts in muffled, as if through a wall, between two scroll positions while the score dips under it.
+  // A track that takes over from the score as the projects come up. It starts muffled, as if through a wall, and opens up along the way.
+  // Each step is [scroll position, how open from 0 (muffled) to 1 (clear), volume]. `loop` is where it picks up again (seconds) after it ends.
   // Lower `cutoff` (Hz) is more muffled. Leave `src` empty for none. Only use a track you have the rights to.
-  mix: { src: 'audio/mix.mp3', from: .47, to: .65, cutoff: 420, volume: .65 },
+  mix: { src: 'audio/mix.mp3', cutoff: 420, loop: 28, steps: [
+    [.35, 0, 0], [.4, 0, .45],                      // the egg comes into view
+    [.658, 0, .45], [.668, .8, .68], [.7, .72, .66], // he breaks out of it
+    [.722, .85, .72], [.733, 1, .84], [.765, 1, .8], // through the door
+    [.785, 0, .42], [.93, 0, .42],                   // behind the films
+    [.95, .5, .5], [1.06, .5, .5],                   // training
+    [1.09, 1, .84], [1.2, 1, .84],                   // down the laser
+    [1.25, 0, .42], [1.34, 0, .36],
+  ] },
   dock: [['Techmade', 'https://techmade.co'], ['See Splyt', 'https://splyt.fit']],
   endNote: 'Forever grateful for everyone whose name is lit up here',
   endTitle: 'Still building. Still training.',
@@ -17,7 +26,7 @@ export const site = {
   grateful: ['Roomi', 'Navaid', 'Faisal', 'Maheen', 'Justis', 'Joe', 'Nicolai', 'Daniel', 'Jayce', 'Owen', 'Rondo', 'Abrar', 'Patrick', 'Ryan'],
 };
 
-// `at` is where each chapter begins. The whole scroll runs from 0 to 1.2.
+// `at` is where each chapter begins. The whole scroll runs from 0 to 1.34.
 // `show` is when its text is on screen.
 export const chapters = [
   { title: 'From Chicago', text: 'Big companies, small startups, and things I make with friends.', at: 0.035, show: [0.05, 0.125] },

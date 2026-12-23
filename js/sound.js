@@ -1,6 +1,7 @@
 // An original score, played live by the browser. It is written as a loop of
 // 16th notes; each chapter decides which instruments are up, so the music
 // moves with the scroll. Set `music` in content.js to play your own file instead.
+import { DOOR } from './path.js';
 const BPM = 142, STEP = 60 / BPM / 4;
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 // D minor, two bars a chord
@@ -19,7 +20,7 @@ const MIX = [[.8,  0,   0,    0,   .3,  0,   500],   // opening
              [1,   .35, 0,    0,   .4,  .5,  1300]]; // 7
 
 export function createSound(musicUrl, mix) {
-  let ctx, out, tone, room, noise, meter, data, bus = {}, step = 0, next = 0, timer = 0, chapter = -1, on = false, tape, air, crackle, lastP = 0, lastZap = 0, score, guest, guestGain, quiet = 0;
+  let ctx, out, tone, room, noise, meter, data, bus = {}, step = 0, next = 0, timer = 0, chapter = -1, on = false, tape, air, crackle, lastP = 0, lastZap = 0, score, guest, guestGain, walls = [], quiet = 0;
 
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   function hit(t, peak, decay, to) { const g = gain(0, to); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + decay); return g; }
@@ -41,10 +42,12 @@ export function createSound(musicUrl, mix) {
     crackle = gain(1, out); crackle.connect(room);
     if (musicUrl) { tape = new Audio(musicUrl); tape.loop = true; ctx.createMediaElementSource(tape).connect(gain(.8, score)); }
     if (mix?.src) {
-      guest = new Audio(mix.src); guest.loop = true; guest.preload = 'auto';
+      guest = new Audio(mix.src); guest.preload = 'auto';
+      // The quiet intro plays once. After that it comes round from the part where the song is going.
+      guest.addEventListener('ended', () => { guest.currentTime = mix.loop || 0; if (on) guest.play().catch(() => {}); });
       guestGain = gain(0, out); guestGain.connect(gain(.35, room));
-      // Two filters in a row, so the top end is gone and only the thump and the hum get through.
-      let to = guestGain; for (const q of [.5, .9]) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = mix.cutoff; f.Q.value = q; f.connect(to); to = f; }
+      // Two filters in a row, so the top end is gone and only the thump and the hum get through. They open with the scroll.
+      let to = guestGain; for (const q of [.5, .9]) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = mix.cutoff; f.Q.value = q; f.connect(to); to = f; walls.push(f); }
       ctx.createMediaElementSource(guest).connect(to);
       // Phones only let a sound start from a tap. This runs inside the tap on Sound, so touch the track now, silently, and scrolling can start it later.
       guest.play().then(() => guest.pause()).catch(() => {});
@@ -90,11 +93,13 @@ export function createSound(musicUrl, mix) {
       tone.frequency.setTargetAtTime(m[6] * (1 + speed * 1.4), t, .15);
       air.gain.setTargetAtTime(Math.min(.22, speed * .16), t, .1); air.band.frequency.setTargetAtTime(350 + speed * 900, t, .1);
       for (const r of rings) if ((lastP - r) * (p - r) < 0) whoosh();
+      for (const r of [.667, DOOR]) if ((lastP - r) * (p - r) < 0) boom(); // the egg gives way; the door
       const near = Math.max(0, 1 - Math.abs(p - .655) / .03); if (near > 0 && t - lastZap > .5 - near * .36) { lastZap = t; zap(); }
       if (guest) {
-        // Swells in, holds, and sinks away with the scroll.
-        const edge = (mix.to - mix.from) * .25, k = Math.max(0, Math.min(1, (p - mix.from) / edge, (mix.to - p) / edge));
-        guestGain.gain.setTargetAtTime(k * mix.volume, t, .35); score.gain.setTargetAtTime(1 - k * .7, t, .35);
+        const s = mix.steps; let i = 0; while (i < s.length - 2 && p > s[i + 1][0]) i++;
+        const x = Math.max(0, Math.min(1, (p - s[i][0]) / (s[i + 1][0] - s[i][0]))), open = s[i][1] + (s[i + 1][1] - s[i][1]) * x, k = s[i][2] + (s[i + 1][2] - s[i][2]) * x;
+        guestGain.gain.setTargetAtTime(k, t, .18); score.gain.setTargetAtTime(Math.max(0, 1 - k * 2.4), t, .3);
+        for (const f of walls) { f.frequency.setTargetAtTime(mix.cutoff * (17000 / mix.cutoff) ** open, t, .12); f.Q.setTargetAtTime(.6, t, .3); }
         if (k > 0) { quiet = 0; if (guest.paused) guest.play().catch(() => {}); }
         else if (!guest.paused) { quiet ||= t; if (t - quiet > 2) guest.pause(); }
       }
