@@ -15,7 +15,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // Overlay
 $('name').textContent = site.name; $('photo').src = site.photo; $('total').textContent = two(chapters.length);
-$('endNote').textContent = site.endNote; $('endTitle').textContent = site.endTitle; $('legal').textContent = `© ${new Date().getFullYear()} ${site.name}`;
+$('endNote').textContent = site.endNote; $('endTitle').textContent = site.endTitle; $('legal').textContent = `© ${new Date().getFullYear()} · ${site.name}`;
 $('endMain').append(link(site.endMain, 'call'));
 $('endSmall').append(...site.links.map(([t, u]) => link([t, u], '', true)));
 $('dock').append(...site.dock.map(l => link(l, '', true)));

@@ -1,9 +1,9 @@
 // Everything you'd want to change lives here.
 export const site = {
-  name: 'Asim Zaidi',
+  name: '23',
   photo: 'img/az.jpg',
-  character: 'models/asim.glb',
-  intro: 'Asim Zaidi is an engineer and builder from Chicago.',
+  character: 'models/me.glb',
+  intro: '23, from Chicago.',
   // Leave empty for the built-in score, or point at a track you have the rights to, e.g. 'audio/track.mp3'.
   music: '',
   dock: [['Techmade', 'https://techmade.co'], ['See Splyt', 'https://splyt.fit']],
@@ -17,7 +17,7 @@ export const site = {
 // `at` is where each chapter begins. The whole scroll runs from 0 to 1.2.
 // `show` is when its text is on screen.
 export const chapters = [
-  { title: 'Engineer and builder', text: 'Big companies, small startups, and things I make with friends.', at: 0.035, show: [0.05, 0.125] },
+  { title: 'From Chicago', text: 'Big companies, small startups, and things I make with friends.', at: 0.035, show: [0.05, 0.125] },
   { title: 'All code, no training', text: 'I put fitness off for years while I built software. Now I lift, box and train for triathlons.', at: 0.14, show: [0.16, 0.225] },
   { title: 'Where I’ve worked', text: 'I’m a senior engineer at a perpetual futures exchange. Before that: Lead Frontend Engineer on Apple’s AI Hub, team lead at Atlassian, and Livly in Chicago.', at: 0.24, show: [0.245, 0.29] },
   { title: 'What I’ve built', text: '', at: 0.39, show: null },

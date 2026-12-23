@@ -123,7 +123,7 @@ export function createWorld(canvas, { projects, names, films, character, calm })
     m.frustumCulled = false; parent.add(m); return m;
   });
 
-  // 0 · the cross
+  // 0 · the horizon
   const Z0 = zone(-1, .155), ring = [];
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * Math.PI * 2 + Math.PI / 2, r = 4.35 + span(-.2, .25), m = new THREE.Mesh(rocks[i % 4], stone);
@@ -131,9 +131,10 @@ export function createWorld(canvas, { projects, names, films, character, calm })
   }
   field(Z0, 60, o => { o.position.set(span(-24, 24), span(-15, 15), span(-34, 4)); if (o.position.length() < 7) o.position.z -= 14; o.scale.setScalar(span(.05, .4)); });
   const bar = (w, h, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .03), m); b.position.set(x, y, z); Z0.add(b); };
-  const white = hot(5, 1.7, 1.35), red = hot(1.9, .1, .05);
-  bar(.06, 46, -.09, 0, 0, white); bar(.09, 46, .05, 0, -.12, hot(3.4, .5, .36)); bar(9.4, .055, 0, 0, 0, hot(4, .8, .6)); bar(60, .02, 0, 0, -.2, hot(.7, .04, .03));
-  for (const k of [-2.6, -1.35, 1.35, 2.6]) { bar(.035, .55, k, 0, 0, red); bar(.55, .035, 0, k, 0, red); }
+  const red = hot(1.9, .1, .05);
+  // One line only: an upright through it reads as a cross.
+  bar(9.4, .055, 0, 0, 0, hot(4, .8, .6)); bar(60, .02, 0, 0, -.2, hot(.7, .04, .03));
+  for (const k of [-2.6, -1.35, 1.35, 2.6]) bar(.035, .26, k, .24, 0, red);
   for (const [x, y] of [[-3.9, .3], [2, .22], [2.3, -.3], [-2.9, -.22]]) for (let l = 0; l < 2; l++) for (let q = 0; q < 9; q++) if (rnd() > .25) bar(span(.03, .11), .035, x + q * .13, y - l * .08, .02, red);
   sprite(Z0, '#ff1a0c', 15, [0, 0, -.6], .42); sprite(Z0, '#ff5a30', 4.6, [0, 0, .1], .8);
 
