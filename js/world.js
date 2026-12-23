@@ -311,16 +311,20 @@ export function createWorld(canvas, { projects, names, films, character, calm })
   const point = (bone, tip, dir) => { bone.getWorldPosition(VA); VC.copy(tip.isVector3 ? tip : tip.getWorldPosition(VC)).sub(VA).normalize(); QA.setFromUnitVectors(VC, dir); bone.getWorldQuaternion(QB); QA.multiply(QB); bone.parent.getWorldQuaternion(QB).invert(); bone.quaternion.copy(QB.multiply(QA)); bone.updateMatrixWorld(true); };
   // Poses for the character, as directions in his own space: +x his left, +y up, +z the way he faces. `w` is how much of it to take.
   const VE = new THREE.Vector3(), VF = new THREE.Vector3(), VG = new THREE.Vector3();
-  const aim = (bone, tip, x, y, z, w) => { if (w < .002) return; const b = bones[bone], t = bones[tip]; VE.set(x, y, z).applyQuaternion(rider.quaternion).normalize(); t.getWorldPosition(VF).sub(b.getWorldPosition(VG)).normalize(); VF.lerp(VE, w).normalize(); point(b, t, VG.copy(VF)); };
+  let body, facing = new THREE.Quaternion();
+  const aim = (bone, tip, x, y, z, w) => { if (w < .002) return; const b = body[bone], t = body[tip]; VE.set(x, y, z).applyQuaternion(facing).normalize(); t.getWorldPosition(VF).sub(b.getWorldPosition(VG)).normalize(); VF.lerp(VE, w).normalize(); point(b, t, VG.copy(VF)); };
+  // Standing easy: shoulders down, arms hanging by his sides, elbows a little soft.
+  const ease = w => { for (const [n, s] of [['Left', 1], ['Right', -1]]) { aim(n + 'Shoulder', n + 'Arm', s, -.2, -.06, w); aim(n + 'Arm', n + 'ForeArm', s * .17, -1, -.03, w); aim(n + 'ForeArm', n + 'Hand', s * .05, -1, .2, w); } };
   function pose(curl, rise, soar, lookX, lookY, look) {
-    if (!bones) return; rider.updateMatrixWorld(true);
+    if (!bones) return; rider.updateMatrixWorld(true); body = bones; facing.copy(rider.quaternion);
     if (curl > .002) { aim('Hips', 'Spine02', 0, .92, .4, curl); aim('Spine02', 'Spine01', 0, .8, .6, curl); aim('Spine01', 'Spine', 0, .66, .75, curl); aim('Spine', 'neck', 0, .5, .87, curl); aim('neck', 'Head', 0, .2, .98, curl); aim('Head', 'head_end', 0, .05, 1, curl); }
     if (rise > .002) { aim('Spine01', 'Spine', 0, 1, -.12, rise); aim('Spine', 'neck', 0, 1, -.1, rise); }
     for (const [n, s] of [['Left', 1], ['Right', -1]]) {
       if (curl > .002) { aim(n + 'UpLeg', n + 'Leg', s * .16, .42, 1, curl); aim(n + 'Leg', n + 'Foot', s * -.02, -1, -.42, curl); aim(n + 'Arm', n + 'ForeArm', s * .3, -.62, .72, curl); aim(n + 'ForeArm', n + 'Hand', s * -.55, -.3, .78, curl); }
-      if (rise > .002) { aim(n + 'Arm', n + 'ForeArm', s * .56, -.86, -.06, rise); aim(n + 'ForeArm', n + 'Hand', s * .46, -.72, .52, rise); aim(n + 'UpLeg', n + 'Leg', s * .2, -1, .1 + s * .1, rise); aim(n + 'Leg', n + 'Foot', s * .06, -1, -.24, rise); }
+      if (rise > .002) { aim(n + 'UpLeg', n + 'Leg', s * .2, -1, .1 + s * .1, rise); aim(n + 'Leg', n + 'Foot', s * .06, -1, -.24, rise); }
       if (soar > .002) { aim(n + 'Arm', n + 'ForeArm', s * .62, -.7, -.3, soar); aim(n + 'ForeArm', n + 'Hand', s * .3, -.9, .3, soar); aim(n + 'UpLeg', n + 'Leg', s * .1, -1, .02 - s * .12, soar); aim(n + 'Leg', n + 'Foot', s * .06, -1, -.34 - s * .24, soar); }
     }
+    ease(rise);
     if (soar > .002) { aim('neck', 'Head', 0, .75, .66, soar * .9); aim('Head', 'head_end', 0, .5, -.6, soar * .9); }
     // He watches the pointer.
     if (look > .002) { const h = bones.Head; h.getWorldQuaternion(QA); QB.setFromEuler(EU.set(lookY * .42 * look, lookX * .7 * look, 0, 'YXZ')); QB.premultiply(rider.quaternion).multiply(QC.copy(rider.quaternion).invert()); QA.premultiply(QB); h.parent.getWorldQuaternion(QB).invert(); h.quaternion.copy(QB.multiply(QA)); h.updateMatrixWorld(true); }
@@ -442,6 +446,7 @@ export function createWorld(canvas, { projects, names, films, character, calm })
     if (Z5.visible) beam.material.color.setRGB(5, 1.8, 1.4).multiplyScalar(.75 + .25 * smooth(1.1 + RUN, 1.2 + RUN, p));
     signs.forEach((m, i) => { const k = smooth(1.09 + RUN + i * .0055, 1.105 + RUN + i * .0055, p); m.visible = k > .001; m.material.color.setRGB(2.3, 1.25, 1).multiplyScalar(k * (.86 + .14 * Math.sin(t * .8 + i * 2.1)) * (1 + 1.6 * windowed(p, 1.093 + RUN + i * .0055, 1.115 + RUN + i * .0055, .008))); });
     for (const x of mixers) x.update(Math.min(dt, .1));
+    for (const s of stands) if (s !== lifter && s.bones && s.parent.visible) { s.updateWorldMatrix(true, true); body = s.bones; s.getWorldQuaternion(facing); ease(1); }
     press(p, Math.min(dt, .1));
     const fly = smooth(.7, .714, p); rider.visible = p > .6 && p < 1.115 + RUN; life.value = 0; face.intensity = 0;
     if (rider.visible) {
