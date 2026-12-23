@@ -136,12 +136,6 @@ h2{font-family:"Source Serif 4",Georgia,serif;font-weight:500;font-size:clamp(1.
 @media (min-width:48rem){.book{padding:3.5rem 3.5rem}}
 .book h2{max-width:18ch;font-size:clamp(2rem,5.5vw,3.2rem)}
 .book .opt{color:var(--soft);max-width:52ch}
-.mail{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--rule)}
-.mail p{color:var(--soft)}
-.mail-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.5rem}
-.addr{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(1.3rem,4vw,1.6rem);user-select:all;-webkit-user-select:all;word-break:break-all}
-.copy{min-height:48px;padding:0 1.25rem;border:2px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:1rem;border-radius:999px;cursor:pointer}
-.status{font-size:.95rem;color:var(--soft);min-height:1.5em;margin-top:.5rem}
 
 .me{display:flex;gap:1.1rem;align-items:flex-start}
 .me img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--rule);flex:none}
@@ -278,15 +272,6 @@ footer a{color:var(--soft)}
 <div class="cta">
 <a class="btn" href="https://cal.com/asim-zaidi-x2p7mq/pots">Book a 20-minute call<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
 </div>
-<div class="mail">
-<p>Rather write first? Email me.</p>
-<div class="mail-row">
-<!-- Replace with your email address -->
-<span class="addr" id="addr">asimzaidih@gmail.com</span>
-<button class="copy" type="button" id="copy">Copy email</button>
-</div>
-<p class="status" id="status" role="status" aria-live="polite"></p>
-</div>
 </section>
 
 <section class="sec" aria-labelledby="me">
@@ -295,7 +280,7 @@ footer a{color:var(--soft)}
 <h2 id="me">Who I am</h2>
 <div class="me"><img src="/public/me.png" alt=""><div>
 <p>Call me <strong>23</strong>. I’m from Chicago. I’ve built software at Apple and Atlassian, and apps of my own, including fitness apps.</p>
-<p>More about me at <a href="/">23chicago.co</a>, or use the email above.</p>
+<p>More about me at <a href="/">23chicago.co</a>.</p>
 </div></div>
 </div>
 </section>
@@ -315,12 +300,6 @@ function sync(){var d=isDark();btn.textContent=d?'Light mode':'Dark mode';btn.se
 try{var s=localStorage.getItem('pots-research-theme');if(s)root.setAttribute('data-theme',s);}catch(e){}
 sync();
 btn.addEventListener('click',function(){var n=isDark()?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('pots-research-theme',n);}catch(e){}sync();});
-var c=document.getElementById('copy'),st=document.getElementById('status'),el=document.getElementById('addr'),addr=el.textContent.trim();
-c.addEventListener('click',function(){
- function ok(){st.textContent='Copied: '+addr;}
- function fail(){var r=document.createRange();r.selectNodeContents(el);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);st.textContent='Selected. Copy it from your menu.';}
- if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(addr).then(ok,fail);}else{try{var t=document.createElement('textarea');t.value=addr;t.setAttribute('readonly','');t.style.position='absolute';t.style.left='-9999px';document.body.appendChild(t);t.select();var done=document.execCommand('copy');document.body.removeChild(t);done?ok():fail();}catch(e){fail();}}
-});
 })();
 </script>
 </body>
