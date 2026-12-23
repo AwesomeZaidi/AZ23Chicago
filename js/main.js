@@ -1,5 +1,5 @@
 import { site, chapters, places, projects, films } from './content.js';
-import { CARD_AT, FILM_AT, TOTAL } from './path.js';
+import { CARD_AT, FILM_AT, TOTAL, toScroll, fromScroll } from './path.js';
 import { createWorld } from './world.js';
 import { loadCardImages } from './cards.js';
 import { createSound } from './sound.js';
@@ -34,7 +34,7 @@ films.forEach((f, i) => {
 $('closeFilm').onclick = () => $('cinema').close(); $('cinema').onclick = e => { if (e.target === $('cinema')) $('cinema').close(); };
 const labels = places.map(t => { const s = el('span', { textContent: t }); $('labels').append(s); return s; });
 
-const go = p => scrollTo({ top: p / TOTAL * (document.documentElement.scrollHeight - innerHeight), behavior: calm ? 'auto' : 'smooth' });
+const go = p => scrollTo({ top: toScroll(p) * (document.documentElement.scrollHeight - innerHeight), behavior: calm ? 'auto' : 'smooth' });
 const railBar = $('rail').querySelector('b');
 const nav = chapters.map((c, i) => {
   const b = el('button', { type: 'button' }, el('small', { textContent: two(i + 1) }), c.title);
@@ -60,12 +60,13 @@ const enter = withSound => { document.body.classList.remove('gated'); if (withSo
 $('enterSound').onclick = () => enter(true); $('enterMuted').onclick = () => enter(false);
 history.scrollRestoration = 'manual'; scrollTo(0, 0);
 
+const reps = $('reps'), count = reps.querySelector('b'), wire = $('wire'), [line, dot] = wire.children; let counted = 0, bump = 0;
 let world, p = 0, last = 0, speed = 0, current = -1;
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function frame(ms) {
   requestAnimationFrame(frame);
   const t = ms / 1000, dt = Math.min(.25, t - last || .016); last = t;
-  const goal = TOTAL * Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+  const goal = fromScroll(Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))));
   const before = p; p += (goal - p) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); if (Math.abs(goal - p) < 1e-5) p = goal;
   speed += (Math.min(3, Math.abs(p - before) / dt * 22) - speed) * Math.min(1, dt * 7);
   world.render(p, speed, t, dt, mouse);
@@ -78,6 +79,15 @@ function frame(ms) {
     const k = ease((p - .288 - i * .008) / .008) * ease((.352 - p) / .008); n.style.opacity = k; if (k < .01) return;
     const m = world.mark(i), gap = innerWidth < 760 ? 29 : 75, x = Math.max(8, m.x - n.offsetWidth - gap); n.style.transform = `translate(${x}px,${m.y - n.offsetHeight / 2}px)`;
   });
+  const lift = world.lift; wire.style.opacity = reps.style.opacity = lift.show; reps.style.visibility = lift.show > .01 ? 'visible' : 'hidden';
+  if (lift.reps !== counted) { counted = lift.reps; count.textContent = counted; reps.lastChild.textContent = counted === 1 ? 'rep' : 'reps'; bump = 1; if (soundOn) sound.rep(counted); }
+  if (lift.show > .01) {
+    bump *= Math.exp(-dt * 7); count.style.transform = calm ? 'none' : `scale(${1 + bump * .12})`;
+    const w = world.wrist(), phone = innerWidth < 760, h = reps.offsetHeight, x = phone ? innerWidth - 24 : innerWidth * .3, y = phone ? 84 : innerHeight * .2;
+    reps.style.transform = `translate(${x - reps.offsetWidth}px,${y}px)`;
+    const from = phone ? [x - reps.offsetWidth / 2, y + h + 8] : [x + 18, y + h * .42];
+    line.setAttribute('x1', from[0]); line.setAttribute('y1', from[1]); line.setAttribute('x2', w.x); line.setAttribute('y2', w.y); dot.setAttribute('cx', w.x); dot.setAttribute('cy', w.y);
+  }
   let c = -1; chapters.forEach((ch, i) => { if (p >= ch.at) c = i; });
   if (c !== current) { current = c; $('now').textContent = two(c + 1); nav.forEach(({ b, name }, i) => { b.classList.toggle('on', i === c); name.classList.toggle('on', i === c); i === c ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); }
   if (soundOn) sound.update(p, speed, c + 1, world.rings);

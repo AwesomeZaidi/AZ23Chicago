@@ -7,7 +7,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
-import { camPos, camLook, light, thread, EGG, GAP, SHIFT, FILM_AT, FILM_POS } from './path.js';
+import { camPos, camLook, light, thread, EGG, GAP, SHIFT, LIFT, FILM_AT, FILM_POS } from './path.js';
 import { art } from './cards.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -249,11 +249,53 @@ export function createWorld(canvas, { projects, names, films, character, calm })
     model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material.fog = false; } });
     const clip = n => animations.find(a => a.name.includes(n));
     const actor = m => { const x = new THREE.AnimationMixer(m); mixers.push(x); return n => { const a = x.clipAction(clip(n)); a.play(); return a; }; };
-    for (const s of stands) { const m = cloneRig(model); if (s.shade) m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setScalar(s.shade); } }); s.add(m); actor(m)('Idle'); }
+    for (const s of stands) { const m = cloneRig(model); if (s.shade) m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setScalar(s.shade); } }); s.add(m); actor(m)('Idle'); s.bones = {}; m.traverse(o => { if (o.isBone) s.bones[o.name] = o; }); }
     const act = actor(model); swim = act('Swim_Forward'); tread = act('Swim_Idle'); model.position.y = -.9; rider.add(model); // turns about the hips
   }).catch(e => console.warn('The character did not load', e));
   const stand = (parent, pos, turn, size, shade) => { const s = new THREE.Group(); s.shade = shade; s.position.set(...pos); s.rotation.y = turn; s.scale.setScalar(size); parent.add(s); stands.push(s); return s; };
   stand(Z2, [.35, .75, -160.3], Math.PI + .25, 1.45, .07);
+
+  // Lift with me: a barbell press on a drifting rock. There is no clip for it, so the arms are solved to reach the bar.
+  const gym = new THREE.Group(), lift = { show: 0, reps: 0, phase: 0, goal: 0, done: 0, last: 0 }, wristAt = new THREE.Vector3(); scene.add(gym); gym.visible = false;
+  const lifter = stand(gym, [0, 0, 0], 0, 1), slab = new THREE.Mesh(rocks[1], stone); slab.scale.set(1.15, .42, .9); slab.position.y = -.36; gym.add(slab);
+  const barbell = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xb9b4b0, roughness: .3, metalness: .5 }), iron = new THREE.MeshStandardMaterial({ color: 0x17120f, roughness: .55 }), rim = hot(1.5, .32, .2);
+  const rod = (r, l, x, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 40), m); c.rotation.z = Math.PI / 2; c.position.x = x; barbell.add(c); };
+  rod(.016, 1.9, 0, steel);
+  for (const s of [-1, 1]) { rod(.23, .05, s * .7, iron); rod(.19, .04, s * .76, iron); rod(.028, .05, s * .8, steel); for (const x of [.672, .728]) { const e = new THREE.Mesh(new THREE.TorusGeometry(.225, .007, 8, 48), rim); e.rotation.y = Math.PI / 2; e.position.x = s * x; barbell.add(e); } }
+  gym.add(barbell);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(.04, .011, 8, 28), hot(1.4, 1.3, 1.2)), flash = sprite(band, '#ff6a4a', .5, [0, 0, 0], 0); gym.add(band);
+  const VA = new THREE.Vector3(), VB = new THREE.Vector3(), VC = new THREE.Vector3(), VD = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion();
+  // Turn a bone so that it points along a world direction.
+  const point = (bone, tip, dir) => { bone.getWorldPosition(VA); VC.copy(tip.isVector3 ? tip : tip.getWorldPosition(VC)).sub(VA).normalize(); QA.setFromUnitVectors(VC, dir); bone.getWorldQuaternion(QB); QA.multiply(QB); bone.parent.getWorldQuaternion(QB).invert(); bone.quaternion.copy(QB.multiply(QA)); bone.updateMatrixWorld(true); };
+  function press(p, dt) {
+    lift.show = windowed(p, .98, 1.068, .018); gym.visible = lift.show > .001;
+    const moved = Math.abs(p - lift.last); lift.last = p;
+    // Any scroll starts a rep and every rep is finished. Scrolling up counts too.
+    if (p > LIFT[0] && p < LIFT[1]) { lift.goal += moved / .0065; } else lift.goal = Math.min(lift.goal, Math.ceil(lift.phase - .001));
+    const due = Math.ceil(lift.goal - .03); if (lift.phase < due) lift.phase = Math.min(due, lift.phase + dt * Math.min(2.1, .85 + .45 * (due - lift.phase)));
+    lift.reps = Math.floor(lift.phase + .5);
+    if (!gym.visible) return;
+    const tall = camera.aspect < 1, t = time.value;
+    gym.position.set(tall ? 0 : .35, (tall ? -.75 : -1.25) - (1 - lift.show) * 4 + Math.sin(t * .9) * .03, tall ? -5.4 : -4.9).applyMatrix4(camera.matrixWorld); gym.quaternion.copy(camera.quaternion); gym.rotateY(tall ? .12 : -.3); gym.scale.setScalar(tall ? 1.05 : 1.1);
+    const f = lift.phase % 1, k = smooth(0, .42, f) * (1 - smooth(.56, 1, f));
+    barbell.position.set(0, 1.31 + .61 * k, .2 - .13 * k * k * k); gym.updateMatrixWorld(true);
+    const b = lifter.bones; if (!b) return;
+    for (const [side, s] of [['Left', 1], ['Right', -1]]) {
+      const leg = b[side + 'UpLeg'], foot = b[side + 'Foot'], was = foot.getWorldQuaternion(new THREE.Quaternion()), down = leg.getWorldPosition(new THREE.Vector3());
+      down.subVectors(foot.getWorldPosition(new THREE.Vector3()), down).normalize().add(new THREE.Vector3(s * .13, 0, 0).transformDirection(gym.matrixWorld).multiplyScalar(.13)).normalize(); point(leg, foot, down); // feet apart
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(was)); foot.updateMatrixWorld(true);
+      const arm = b[side + 'Arm'], fore = b[side + 'ForeArm'], hand = b[side + 'Hand'];
+      const S = arm.getWorldPosition(new THREE.Vector3()), T = gym.localToWorld(new THREE.Vector3(s * .3, barbell.position.y - .075, barbell.position.z - .02));
+      const la = fore.getWorldPosition(VB).distanceTo(S), lb = hand.getWorldPosition(VD).distanceTo(VB), to = T.clone().sub(S), d = Math.min(to.length(), (la + lb) * .995); to.normalize();
+      const pole = new THREE.Vector3(s * .55, -1, .25).transformDirection(gym.matrixWorld); pole.addScaledVector(to, -pole.dot(to)).normalize();
+      const along = (la * la - lb * lb + d * d) / (2 * d), out = Math.sqrt(Math.max(0, la * la - along * along)), elbow = S.clone().addScaledVector(to, along).addScaledVector(pole, out);
+      point(arm, fore, elbow.clone().sub(S).normalize()); point(fore, hand, S.clone().addScaledVector(to, d).sub(elbow).normalize());
+      hand.getWorldPosition(VB); point(hand, hand.localToWorld(new THREE.Vector3(0, 10, 0)), new THREE.Vector3(0, 1, .12).transformDirection(gym.matrixWorld));
+      if (s < 0) { fore.getWorldPosition(VA); wristAt.copy(VB).lerp(VA, .12); gym.worldToLocal(band.position.copy(wristAt)); VB.sub(VA).transformDirection(R4.copy(gym.matrixWorld).invert()); band.quaternion.setFromUnitVectors(VZ, VB); }
+    }
+    flash.material.opacity = Math.max(0, 1 - Math.abs(f - .5) * 6) * .9 * (lift.phase > 0 ? 1 : 0);
+  }
+  const R4 = new THREE.Matrix4(), VZ = new THREE.Vector3(0, 0, 1);
 
   // 5 · the hall
   const Z5 = zone(.87 + GAP, 2), tex = glyphTex(); Z5.position.z = SHIFT; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -331,13 +373,14 @@ export function createWorld(canvas, { projects, names, films, character, calm })
     if (Z5.visible) beam.material.color.setRGB(5, 1.8, 1.4).multiplyScalar(.75 + .25 * smooth(1.1, 1.2, p));
     signs.forEach((m, i) => { const k = smooth(1.09 + i * .0055, 1.105 + i * .0055, p); m.visible = k > .001; m.material.color.setRGB(2.3, 1.25, 1).multiplyScalar(k * (.86 + .14 * Math.sin(t * .8 + i * 2.1)) * (1 + 1.6 * windowed(p, 1.093 + i * .0055, 1.115 + i * .0055, .008))); });
     for (const x of mixers) x.update(Math.min(dt, .1));
+    press(p, Math.min(dt, .1));
     const fly = smooth(.69, .715, p); rider.visible = fly > 0 && p < 1.115;
     if (rider.visible) {
-      const show = windowed(p, .74, .935, .03), gone = smooth(1.075, 1.112, p), tall = camera.aspect < 1, side = tall ? .42 : 1;
+      const show = windowed(p, .74, .935, .03), gone = smooth(1.08, 1.112, p), dive = windowed(p, .964, 1.082, .02), tall = camera.aspect < 1, side = tall ? .42 : 1;
       let watch = 0; for (const f of FILM_AT) watch = Math.max(watch, windowed(p, f - .02, f + .02, .01));
       if (swim) { swim.setEffectiveWeight(1 - watch); tread.setEffectiveWeight(watch); }
       const x = -.95 + show * 1.95, y = -.3 - show * .9;
-      rider.position.set(x * side + Math.sin(t * .8) * .04, y + Math.sin(t * 1.1) * .045 - (1 - fly) * 2.4, -3.4 - show * 1.6 - gone * 16 + (1 - fly) * 2).applyMatrix4(camera.matrixWorld);
+      rider.position.set(x * side + Math.sin(t * .8) * .04, y + Math.sin(t * 1.1) * .045 - (1 - fly) * 2.4 - dive * 5, -3.4 - show * 1.6 - gone * 16 + (1 - fly) * 2).applyMatrix4(camera.matrixWorld);
       rider.quaternion.copy(camera.quaternion); rider.rotateX(.75); rider.rotateY(Math.PI - .35 + .12 * Math.sin(t * .6) + show * .8); rider.rotateZ(Math.sin(t * .7) * .06); rider.scale.setScalar((1.15 - show * .2) * (1 - gone * .6) * (tall ? .85 : 1));
     }
     finish.uniforms.blur.value = calm ? 0 : Math.min(.26, speed * .16);
@@ -347,7 +390,8 @@ export function createWorld(canvas, { projects, names, films, character, calm })
   // Scroll positions where the camera passes through each ring, for the sound.
   const rings = hoops.map(h => { let a = .9, b = .9 + GAP; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; camPos(m, P); if (P[2] > h.position.z) a = m; else b = m; } return a; });
   return {
-    render, rings,
+    render, rings, lift,
+    wrist() { q.copy(wristAt).project(camera); return { x: (q.x * .5 + .5) * innerWidth, y: (-q.y * .5 + .5) * innerHeight }; },
     hold(i, v) { screens[i].hold = v; },
     mark(i) { q.copy(marks[i]); frame.localToWorld(q); q.project(camera); return { x: (q.x * .5 + .5) * innerWidth, y: (-q.y * .5 + .5) * innerHeight, ok: q.z < 1 }; },
   };

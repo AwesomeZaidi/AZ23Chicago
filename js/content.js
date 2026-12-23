@@ -22,7 +22,7 @@ export const chapters = [
   { title: 'Where I’ve worked', text: 'I’m a senior engineer at a perpetual futures exchange. Before that: Lead Frontend Engineer on Apple’s AI Hub, team lead at Atlassian, and Livly in Chicago.', at: 0.24, show: [0.245, 0.29] },
   { title: 'What I’ve built', text: '', at: 0.39, show: null },
   { title: 'Behind the camera', text: 'I shoot and edit short films too. Scroll faster and they play faster.', at: 0.72, show: [0.728, 0.754] },
-  { title: 'On your wrist', text: 'Splyt is where the code and the training meet. It’s on the App Store for iPhone and Apple Watch.', at: 0.94, show: [0.955, 1.05] },
+  { title: 'On your wrist', text: 'Splyt counts your reps from your Apple Watch. Keep scrolling and I’ll lift with you.', at: 0.94, show: [0.955, 1.062] },
   { title: 'What’s next', text: '', at: 1.09, show: null },
 ];
 
@@ -41,5 +41,5 @@ export const films = [
   { title: 'The bikes', kind: 'Short film', text: 'Two kids, two bikes and a neighborhood in the fall.', src: 'films/bikes.mp4', poster: 'films/bikes.jpg', aspect: 2.388 },
   { title: 'Graduation day', kind: 'Short film', text: 'Cap, gown and no idea what comes tomorrow.', src: 'films/graduation.mp4', poster: 'films/graduation.jpg', aspect: 1.333 },
   { title: 'Baptism Sunday', kind: 'Short film', text: 'One Sunday in December, from the back row to the water.', src: 'films/baptism.mp4', poster: 'films/baptism.jpg', aspect: 1.778 },
-  { title: 'Chest and arms', kind: 'Gym film', text: 'An empty gym, a barbell and one lifter.', src: 'films/gym.mp4', poster: 'films/gym.jpg', aspect: 0.5625 },
+  { title: 'The red gym', kind: 'Gym film', text: 'Bench, shoulders and a flag on the wall.', src: 'films/redgym.mp4', poster: 'films/redgym.jpg', aspect: 1.778 },
 ];

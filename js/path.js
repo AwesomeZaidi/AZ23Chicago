@@ -6,6 +6,10 @@ export const CARD_AT = [0.43, 0.49, 0.55, 0.61];
 // GAP later in the scroll and SHIFT further down the road, so the whole journey
 // runs from 0 to TOTAL rather than 0 to 1.
 export const GAP = .2, SHIFT = -105, TOTAL = 1 + GAP;
+// "Lift with me": this stretch takes more scrolling than the rest, so there is time to train.
+export const LIFT = [.99, 1.055]; const PACE = 2.2, extra = PACE - 1, whole = TOTAL + (LIFT[1] - LIFT[0]) * extra;
+export const toScroll = p => (p + extra * Math.max(0, Math.min(LIFT[1], p) - LIFT[0])) / whole;
+export const fromScroll = s => { const x = s * whole, a = LIFT[0], n = (LIFT[1] - a) * PACE; return x < a ? x : x < a + n ? a + (x - a) / PACE : x - n + LIFT[1] - a; };
 export const FILM_AT = [.775, .815, .855, .895];
 export const FILM_POS = FILM_AT.map((_, i) => new THREE.Vector3(i % 2 ? -1.3 : 1.3, 4.7, -294 - i * 24));
 const late = k => [k[0] + GAP, [k[1][0], k[1][1], k[1][2] + SHIFT], [k[2][0], k[2][1], k[2][2] + SHIFT]];

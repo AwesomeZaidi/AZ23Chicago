@@ -60,7 +60,11 @@ export function createSound(musicUrl) {
   function whoosh() { const t = ctx.currentTime, g = gain(0, out); g.connect(room); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .16); g.gain.linearRampToValueAtTime(0, t + .5); const b = hiss(t, .55, 'bandpass', 420, 1.6, g).frequency; b.exponentialRampToValueAtTime(2400, t + .17); b.exponentialRampToValueAtTime(260, t + .5); }
   function zap() { const t = ctx.currentTime; for (let i = 0; i < 4; i++) { const at = t + Math.random() * .16; hiss(at, .05, 'bandpass', 2500 + Math.random() * 4500, 5, hit(at, .25, .04, crackle)); } }
 
+  // A plate clank and a note that climbs with the set.
+  function rep(n) { const t = ctx.currentTime, g = hit(t, .2, .5, out), f = hz(62 + [0, 3, 5, 7, 10][n % 5] + 12 * (Math.floor(n / 5) % 2)); g.connect(room); osc('triangle', f, t, .5, g); for (const m of [1130, 1740, 2610]) osc('square', m, t, .16, hit(t, .018, .14, crackle)); }
+
   return {
+    rep(n) { if (ctx && on) rep(n); },
     async set(v) {
       on = v; if (v && !ctx) build(); if (!ctx) return;
       if (v) { await ctx.resume(); if (next < ctx.currentTime) next = ctx.currentTime + .05; clearInterval(timer); timer = setInterval(tick, 60); tick(); tape?.play().catch(() => {}); }
