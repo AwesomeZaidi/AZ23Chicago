@@ -1,0 +1,35 @@
+// Everything you'd want to change lives here.
+export const site = {
+  name: 'Asim Zaidi',
+  photo: 'img/az.jpg',
+  intro: 'Asim Zaidi is an engineer and builder from Chicago.',
+  // Leave empty for the built-in score, or point at a track you have the rights to, e.g. 'audio/track.mp3'.
+  music: '',
+  dock: [['Techmade', 'https://techmade.co'], ['See Splyt', 'https://splyt.fit']],
+  endNote: 'Grateful for everyone whose name is on these walls',
+  endTitle: 'Still building. Still training.',
+  endMain: ['Get Splyt', 'https://apps.apple.com/app/id6755893717'],
+  links: [['Splyt', 'https://splyt.fit'], ['Techmade', 'https://techmade.co'], ['Ghost Driver', 'https://autogripghost.com'], ['Instagram', 'https://www.instagram.com/23chicago__/'], ['Why I believe', 'https://medium.com/@az23chicago/why-i-believe-in-allah-%EF%B7%BB-60e1bdfd0efe']],
+  grateful: ['Roomi', 'Navaid', 'Faisal', 'Maheen', 'Justis', 'Joe', 'Nicolai', 'Daniel', 'Jayce', 'Owen', 'Rondo', 'Abrar', 'Patrick', 'Ryan'],
+};
+
+// `at` is where each chapter begins, as a fraction of the whole scroll.
+// `show` is when its text is on screen.
+export const chapters = [
+  { title: 'Engineer and builder', text: 'Big companies, small startups, and things I make with friends.', at: 0.035, show: [0.05, 0.125] },
+  { title: 'All code, no training', text: 'I put fitness off for years while I built software. Now I lift, box and train for triathlons.', at: 0.14, show: [0.16, 0.225] },
+  { title: 'Where I’ve worked', text: 'I’m a senior engineer at a perpetual futures exchange. Before that: Lead Frontend Engineer on Apple’s AI Hub, team lead at Atlassian, and Livly in Chicago.', at: 0.24, show: [0.245, 0.29] },
+  { title: 'What I’ve built', text: '', at: 0.39, show: null },
+  { title: 'On your wrist', text: 'Splyt is where the code and the training meet. It’s on the App Store for iPhone and Apple Watch.', at: 0.74, show: [0.755, 0.85] },
+  { title: 'What’s next', text: '', at: 0.9, show: null },
+];
+
+export const places = ['Apple', 'Atlassian', 'Livly', 'Perpetual futures exchange', 'Techmade'];
+
+// `art` picks the drawing on the card (see cards.js). Leave `url` empty for no link.
+export const projects = [
+  { title: 'Splyt', kind: 'Co-founder, product and Apple Watch', text: 'A strength training tracker that counts your reps from your wrist.', url: 'https://splyt.fit', action: 'Visit splyt.fit', color: '#ff5a3c', art: 'splyt' },
+  { title: 'Ghost Driver', kind: 'Creator, hardware', text: 'An idea I came up with while not driving my Tesla.', url: 'https://autogripghost.com', action: 'See it', color: '#8fa4ff', art: 'ghost' },
+  { title: 'Techmade', kind: 'Founder, studio and blog', text: 'Websites, apps and programming writing, made with friends.', url: 'https://techmade.co', action: 'Visit techmade.co', color: '#e9e6df', art: 'techmade' },
+  { title: 'C360 at Atlassian', kind: 'Team lead, internal analytics', text: 'One view of every customer, built with the Head of Data and the CRO.', url: '', color: '#4f9bff', art: 'c360' },
+];
