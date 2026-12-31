@@ -1,0 +1,34 @@
+{
+  "redirects": [
+    {
+      "source": "/writing/watch-only-sees-your-wrist",
+      "destination": "/writing/how-an-apple-watch-learns-to-lift/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/watch-only-sees-your-wrist/",
+      "destination": "/writing/how-an-apple-watch-learns-to-lift/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/chest-press-called-a-squat",
+      "destination": "/writing/phone-in-the-locker/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/chest-press-called-a-squat/",
+      "destination": "/writing/phone-in-the-locker/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/chatgpt-thinks-we-split-bills",
+      "destination": "/writing/keep-your-watch-keep-your-history/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/chatgpt-thinks-we-split-bills/",
+      "destination": "/writing/keep-your-watch-keep-your-history/",
+      "permanent": true
+    }
+  ]
+}
