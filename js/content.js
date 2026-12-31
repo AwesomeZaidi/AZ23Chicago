@@ -22,7 +22,7 @@ export const site = {
   endNote: 'Forever grateful for everyone whose name is lit up here',
   endTitle: 'Still building. Still training.',
   endMain: ['Get Splyt', 'https://apps.apple.com/app/id6755893717'],
-  links: [['Splyt', 'https://splyt.fit'], ['Techmade', 'https://techmade.co'], ['Ghost Driver', 'https://autogripghost.com'], ['Instagram', 'https://www.instagram.com/23chicago__/'], ['Why I believe', 'https://medium.com/@az23chicago/why-i-believe-in-allah-%EF%B7%BB-60e1bdfd0efe']],
+  links: [['Splyt', 'https://splyt.fit'], ['Writing', '/writing/'], ['Techmade', 'https://techmade.co'], ['Ghost Driver', 'https://autogripghost.com'], ['Instagram', 'https://www.instagram.com/23chicago__/'], ['Why I believe', 'https://medium.com/@az23chicago/why-i-believe-in-allah-%EF%B7%BB-60e1bdfd0efe']],
   grateful: ['Roomi', 'Navaid', 'Faisal', 'Maheen', 'Justis', 'Joe', 'Nicolai', 'Daniel', 'Jayce', 'Owen', 'Rondo', 'Abrar', 'Patrick', 'Ryan'],
 };
 
